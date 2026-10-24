@@ -1,0 +1,365 @@
+import 'package:flutter/material.dart';
+import '../models/reparacion.dart';
+import 'tema.dart';
+
+// ---------- Helpers ----------
+String money(double v) {
+  final s = v.round().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return '\$$b';
+}
+
+String fecha(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+void aviso(BuildContext c, String m) =>
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(m)));
+
+// ---------- Logo ----------
+class Logo extends StatelessWidget {
+  final double tam;
+  const Logo({super.key, this.tam = 120});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tam * 0.18),
+      child: Container(
+        width: tam,
+        height: tam,
+        color: Colors.black,
+        child: Image.asset(
+          'assets/logo.png',
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              Icon(Icons.shield_outlined, color: C.primario, size: tam * 0.5),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- Estructura de pantalla ----------
+class Pantalla extends StatelessWidget {
+  final String? sup, titulo, sub;
+  final Widget? cabecera, abajo;
+  final List<Widget> hijos;
+  const Pantalla({
+    super.key,
+    this.sup,
+    this.titulo,
+    this.sub,
+    this.cabecera,
+    this.abajo,
+    this.hijos = const [],
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final volver = Navigator.of(context).canPop();
+    return Scaffold(
+      backgroundColor: C.fondo,
+      appBar: volver
+          ? AppBar(
+              backgroundColor: C.fondo,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: 44)
+          : null,
+      body: SafeArea(
+        child: Column(children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              children: [
+                if (cabecera != null) cabecera!,
+                if (sup != null)
+                  Text(sup!, style: const TextStyle(color: C.tenue, fontSize: 14)),
+                if (titulo != null)
+                  Text(titulo!,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                if (sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(sub!, style: const TextStyle(color: C.tenue)),
+                  ),
+                if (sup != null || titulo != null) const SizedBox(height: 18),
+                ...hijos,
+              ],
+            ),
+          ),
+          if (abajo != null)
+            Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 16), child: abajo),
+        ]),
+      ),
+    );
+  }
+}
+
+// ---------- Componentes ----------
+class Tarjeta extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+  final Gradient? gradiente;
+  const Tarjeta({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.onTap,
+    this.gradiente,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: gradiente == null ? C.tarjeta : null,
+            gradient: gradiente,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: SizedBox(
+                width: double.infinity,
+                child: Padding(padding: padding, child: child)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Boton extends StatelessWidget {
+  final String texto;
+  final VoidCallback onTap;
+  final bool secundario;
+  const Boton(this.texto, this.onTap, {super.key, this.secundario = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    const estilo = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: secundario
+            ? OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                    shape: forma,
+                    backgroundColor: C.tarjeta,
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: C.borde)),
+                onPressed: onTap,
+                child: Text(texto, style: estilo))
+            : FilledButton(
+                style: FilledButton.styleFrom(
+                    shape: forma,
+                    backgroundColor: C.primario,
+                    foregroundColor: Colors.white),
+                onPressed: onTap,
+                child: Text(texto, style: estilo)),
+      ),
+    );
+  }
+}
+
+class Campo extends StatelessWidget {
+  final String etiqueta;
+  final TextEditingController c;
+  final String? hint, error;
+  final bool obscure;
+  final TextInputType? tipo;
+  const Campo(this.etiqueta, this.c,
+      {super.key, this.hint, this.error, this.obscure = false, this.tipo});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(etiqueta, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        const SizedBox(height: 8),
+        TextField(
+            controller: c,
+            obscureText: obscure,
+            keyboardType: tipo,
+            decoration: InputDecoration(hintText: hint, errorText: error)),
+      ]),
+    );
+  }
+}
+
+class Buscador extends StatelessWidget {
+  final String hint;
+  final ValueChanged<String> onChanged;
+  const Buscador(this.hint, this.onChanged, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextField(onChanged: onChanged, decoration: InputDecoration(hintText: hint)),
+      );
+}
+
+class Pildora extends StatelessWidget {
+  final String texto;
+  final bool activa;
+  final VoidCallback onTap;
+  const Pildora(this.texto, this.activa, this.onTap, {super.key});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: activa ? C.primario : C.tarjeta,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Text(texto,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        ),
+      );
+}
+
+(Color, Color) _colores(String k) => switch (k) {
+      'En reparación' || 'Reparando' || 'Media' || 'aviso' =>
+        (const Color(0xFFFFF1C2), const Color(0xFF7A4A00)),
+      'Listo' || 'Entregado' || 'Disponible' || 'Baja' || 'ok' =>
+        (const Color(0xFFD9F7E3), const Color(0xFF14532D)),
+      'Diagnóstico' => (const Color(0xFFEDE7FF), const Color(0xFF4C1D95)),
+      'Bajo' || 'Alta' || 'alerta' =>
+        (const Color(0xFFFFE0E0), const Color(0xFF7F1D1D)),
+      'Recibido' => (const Color(0xFFE5E7EB), const Color(0xFF374151)),
+      _ => (const Color(0xFFDCE9FF), const Color(0xFF1E3A8A)),
+    };
+
+class ChipEstado extends StatelessWidget {
+  final String texto;
+  final String? clave;
+  const ChipEstado(this.texto, {super.key, this.clave});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = _colores(clave ?? texto);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Text(texto,
+          style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
+    );
+  }
+}
+
+class FilaReparacion extends StatelessWidget {
+  final Reparacion r;
+  final bool largo, mostrarCliente;
+  final VoidCallback? onTap;
+  const FilaReparacion(this.r,
+      {super.key, this.largo = false, this.mostrarCliente = true, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tarjeta(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(r.titulo,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 2),
+            Text(mostrarCliente ? '${r.folio} · ${r.cliente.nombre}' : r.folio,
+                style: const TextStyle(color: C.tenue, fontSize: 14)),
+          ]),
+        ),
+        ChipEstado(r.etiqueta(largo: largo)),
+      ]),
+    );
+  }
+}
+
+class CajaPunteada extends StatelessWidget {
+  final Widget child;
+  final double alto;
+  final VoidCallback? onTap;
+  const CajaPunteada({super.key, required this.child, this.alto = 56, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: alto,
+            width: double.infinity,
+            decoration: BoxDecoration(
+                color: C.tarjeta, borderRadius: BorderRadius.circular(16)),
+            foregroundDecoration: null,
+            child: CustomPaint(foregroundPainter: _Punteado(), child: child),
+          ),
+        ),
+      );
+}
+
+class _Punteado extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()
+      ..color = const Color(0x809A93B8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(16)));
+    for (final m in path.computeMetrics()) {
+      double d = 0;
+      while (d < m.length) {
+        canvas.drawPath(m.extractPath(d, d + 6), p);
+        d += 11;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+Future<List<String>?> dialogoCampos(
+    BuildContext context, String titulo, List<String> etiquetas) {
+  final ctrls = etiquetas.map((_) => TextEditingController()).toList();
+  return showDialog<List<String>>(
+    context: context,
+    builder: (d) => AlertDialog(
+      backgroundColor: C.tarjeta,
+      title: Text(titulo),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        for (var i = 0; i < etiquetas.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TextField(
+                controller: ctrls[i],
+                decoration: InputDecoration(hintText: etiquetas[i])),
+          ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+        FilledButton(
+          onPressed: () => Navigator.pop(d, ctrls.map((e) => e.text.trim()).toList()),
+          child: const Text('Guardar'),
+        ),
+      ],
+    ),
+  );
+}
