@@ -4,6 +4,7 @@ import '../core/widgets.dart';
 import '../data/app_state.dart';
 import '../models/cliente.dart';
 import '../models/etapa.dart';
+import '../core/mensajes.dart';
 
 class ClienteDetalleScreen extends StatelessWidget {
   final Cliente c;
@@ -71,8 +72,20 @@ class ClienteDetalleScreen extends StatelessWidget {
           ),
       ],
       abajo: Column(mainAxisSize: MainAxisSize.min, children: [
-        Boton('Enviar mensaje por WhatsApp', () => aviso(context, 'Abriendo WhatsApp…')),
-        Boton('Llamar', () => aviso(context, 'Llamando a ${c.nombre}…'), secundario: true),
+                Boton('Enviar mensaje por WhatsApp', () async {
+          final ok = await abrirWhatsApp(c.telefono,
+              'Hola ${c.nombre.split(' ').first}, te escribimos de Tecnoline 3G.');
+          if (!ok && context.mounted) aviso(context, 'No se pudo abrir WhatsApp');
+        }),
+        Boton('Llamar', () async {
+          final ok = await llamar(c.telefono);
+          if (!ok && context.mounted) aviso(context, 'No se pudo abrir el teléfono');
+        }, secundario: true),
+                Boton('Eliminar cliente', () async {
+          if (await borrarCliente(context, c) && context.mounted) {
+            Navigator.pop(context);
+          }
+        }, peligro: true),
       ]),
     );
   }

@@ -12,12 +12,18 @@ class RepuestosScreen extends StatefulWidget {
 class _RepuestosScreenState extends State<RepuestosScreen> {
   String _q = '';
 
-    Future<void> _agregar() async {
-    final v = await dialogoCampos(context, 'Agregar repuesto', ['Nombre', 'Stock']);
-    if (v == null) return;
+  Future<void> _agregar() async {
+    final v = await dialogoCampos(context, 'Agregar repuesto', ['Nombre', 'Cantidad']);
+    if (!mounted || v == null) return;
     final stock = int.tryParse(v[1]);
-    if (v[0].length < 3) return aviso(context, 'Escribe el nombre del repuesto');
-    if (stock == null || stock < 0) return aviso(context, 'El stock debe ser un número válido');
+    if (v[0].length < 3) {
+      aviso(context, 'Escribe el nombre del repuesto');
+      return;
+    }
+    if (stock == null || stock < 0) {
+      aviso(context, 'La cantidad debe ser un número válido');
+      return;
+    }
     app.agregarRepuesto(v[0], stock);
   }
 
@@ -34,6 +40,8 @@ class _RepuestosScreenState extends State<RepuestosScreen> {
           titulo: 'Repuestos',
           hijos: [
             Buscador('Buscar repuesto', (v) => setState(() => _q = v)),
+            if (lista.isEmpty)
+              const Vacio('No hay repuestos registrados', icono: Icons.memory),
             for (final r in lista)
               Tarjeta(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),

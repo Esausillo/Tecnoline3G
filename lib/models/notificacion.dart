@@ -1,25 +1,40 @@
+import '../core/fechas.dart';
+import 'cliente.dart';
+import 'reparacion.dart';
+import 'rol.dart';
+import 'tecnico.dart';
+
 class Notificacion {
-  static int _sig = 1;
-  final int idNotificacion = _sig++;
-  String mensaje;
+  static int siguiente = 1;
+  final int idNotificacion;
+  String mensaje, detalle, tipo; // tipo: info | ok | alerta | aviso
   DateTime fechaEnvio;
   bool leida;
-  // Extras para pintar la pantalla:
-  String detalle, tipo; // tipo: info | ok | alerta | aviso
+  final Reparacion? reparacion; // reparación relacionada
+  // Destinatario (uno solo):
+  final Cliente? cliente;
+  final Tecnico? tecnico;
+  final Rol? rol;
 
   Notificacion({
+    int? id,
     required this.mensaje,
     this.detalle = '',
     this.tipo = 'info',
+    this.reparacion,
+    this.cliente,
+    this.tecnico,
+    this.rol,
     DateTime? fechaEnvio,
     this.leida = false,
-  }) : fechaEnvio = fechaEnvio ?? DateTime.now();
+  })  : idNotificacion = id ?? siguiente++,
+        fechaEnvio = fechaEnvio ?? ahoraMx();
 
-  void enviar() => fechaEnvio = DateTime.now();
+  void enviar() => fechaEnvio = ahoraMx();
   void marcarLeida() => leida = true;
 
   String get hace {
-    final d = DateTime.now().difference(fechaEnvio);
+    final d = ahoraMx().difference(fechaEnvio);
     if (d.inMinutes < 60) return 'Hace ${d.inMinutes < 1 ? 1 : d.inMinutes} min';
     if (d.inHours < 24) return 'Hace ${d.inHours} h';
     if (d.inDays < 2) return 'Ayer';

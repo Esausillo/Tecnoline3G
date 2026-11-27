@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import '../core/tema.dart';
 import '../data/app_state.dart';
 import '../models/rol.dart';
-import 'clientes_screen.dart';
-import 'consulta_folio_screen.dart';
+import 'citas_screen.dart';
+import 'cotizaciones_screen.dart';
+import 'cotizador_screen.dart';
+import 'diagnosticos_screen.dart';
 import 'equipos_screen.dart';
 import 'inicio_screen.dart';
+import 'notificaciones_screen.dart';
 import 'perfil_screen.dart';
+import 'reparaciones_screen.dart';
+import 'servicios_screen.dart';
+import 'tecnicos_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -17,22 +23,31 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _i = 0;
 
-  // Las pestañas dependen del rol.
+  // Navegación mínima según el rol.
   late final List<(String, Widget)> _tabs = switch (app.rol) {
     Rol.admin => const [
-        ('Inicio', InicioScreen()),
-        ('Equipos', EquiposScreen()),
-        ('Clientes', ClientesScreen()),
+        ('Dashboard', InicioScreen()),
+        ('Reparaciones', ReparacionesScreen()),
+        ('Cotizaciones', CotizacionesScreen()),
+        ('Servicios', ServiciosScreen()),
+        ('Técnicos', TecnicosScreen()),
+        ('Citas', CitasScreen()),
         ('Perfil', PerfilScreen()),
       ],
     Rol.tecnico => const [
-        ('Inicio', InicioScreen()),
-        ('Equipos', EquiposScreen()),
+        ('Dashboard', InicioScreen()),
+        ('Reparaciones', ReparacionesScreen()),
+        ('Diagnósticos', DiagnosticosScreen()),
+        ('Citas', CitasScreen()),
         ('Perfil', PerfilScreen()),
       ],
     Rol.cliente => const [
+        ('Inicio', InicioScreen()),
+        ('Cotizador', CotizadorScreen()),
         ('Mis equipos', EquiposScreen()),
-        ('Consultar', ConsultaFolioScreen()),
+        ('Citas', CitasScreen()),
+        ('Reparaciones', ReparacionesScreen()),
+        ('Notificaciones', NotificacionesScreen()),
         ('Perfil', PerfilScreen()),
       ],
   };
@@ -47,19 +62,22 @@ class _HomeShellState extends State<HomeShell> {
           top: false,
           child: SizedBox(
             height: 62,
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              for (var i = 0; i < _tabs.length; i++)
-                InkWell(
-                  onTap: () => setState(() => _i = i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-                    child: Text(_tabs[i].$1,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _i == i ? C.navSel : C.tenue)),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  InkWell(
+                    onTap: () => setState(() => _i = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      child: Text(_tabs[i].$1,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: _i == i ? C.navSel : C.tenue)),
+                    ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
       ),

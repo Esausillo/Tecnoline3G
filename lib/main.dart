@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/tema.dart';
-import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 
 void main() => runApp(const TecnolineApp());
 
@@ -13,7 +13,7 @@ class TecnolineApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Tecnoline 3G',
       theme: temaApp(),
-      home: const LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }

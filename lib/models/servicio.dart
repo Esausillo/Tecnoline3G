@@ -1,15 +1,21 @@
 class Servicio {
   final int idServicio;
-  String nombre, categoria, tiempoEstimado;
+  String nombre, categoria;
   double precioBase;
+  int tiempoDias; // unidad definida: días
+  bool activo;
 
   Servicio({
     required this.idServicio,
     required this.nombre,
     required this.categoria,
     required this.precioBase,
-    required this.tiempoEstimado,
+    required this.tiempoDias,
+    this.activo = true,
   });
 
-  String consultarCatalogo() => '$nombre ($categoria) · desde \$${precioBase.round()}';
+  String get tiempoEstimado => tiempoDias == 1 ? '1 día' : '$tiempoDias días';
+
+  String consultarCatalogo() =>
+      '$nombre ($categoria) · desde \$${precioBase.round()} · $tiempoEstimado';
 }

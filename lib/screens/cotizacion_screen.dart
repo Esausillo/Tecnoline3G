@@ -8,14 +8,16 @@ class CotizacionScreen extends StatelessWidget {
   final Reparacion r;
   const CotizacionScreen(this.r, {super.key});
 
-  Widget _fila(String a, double v, {bool fuerte = false}) => Padding(
+  Widget _fila(String a, String v, {bool fuerte = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(a,
-              style: TextStyle(
-                  fontSize: fuerte ? 20 : 16,
-                  fontWeight: fuerte ? FontWeight.w800 : FontWeight.w500)),
-          Text(money(v),
+          Expanded(
+            child: Text(a,
+                style: TextStyle(
+                    fontSize: fuerte ? 20 : 16,
+                    fontWeight: fuerte ? FontWeight.w800 : FontWeight.w500)),
+          ),
+          Text(v,
               style: TextStyle(
                   fontSize: fuerte ? 20 : 16,
                   fontWeight: fuerte ? FontWeight.w800 : FontWeight.w700)),
@@ -24,10 +26,7 @@ class CotizacionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = r.cotizacion?.costoMax ?? r.costoTotal;
-    const diagnostico = 150.0, manoObra = 350.0;
-    final repuesto = (total - diagnostico - manoObra).clamp(0, double.infinity).toDouble();
-
+    final dif = r.costoTotal - r.totalServicios;
     return Pantalla(
       sup: 'Orden ${r.folio}',
       titulo: 'Cotización',
@@ -38,22 +37,24 @@ class CotizacionScreen extends StatelessWidget {
             const Text('Detalle del servicio',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            _fila('Diagnóstico', diagnostico),
-            _fila('Cambio de placa / repuesto', repuesto),
-            _fila('Mano de obra', manoObra),
+            for (final s in r.serviciosAplicados)
+              _fila(s.recomendado ? '${s.servicio.nombre} (recomendado)' : s.servicio.nombre,
+                  money(s.precioAplicado)),
+            if (dif > 0.5) _fila('Mano de obra / otros', money(dif)),
+            if (dif < -0.5) _fila('Descuento', money(dif)),
             const Divider(color: C.borde),
-            _fila('Total', total, fuerte: true),
+            _fila('Total', money(r.costoTotal), fuerte: true),
           ]),
         ),
         Tarjeta(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: Text(
-              'Tiempo estimado: ${r.cotizacion?.tiempoEstimado ?? '-'} · Garantía: 30 días',
+          child: Text('Entrega estimada: ${fecha(r.fechaEstimadaEntrega)} · Garantía: 30 días',
               style: const TextStyle(color: C.tenue)),
         ),
         const Tarjeta(
           padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: Text('Al aprobar, el taller inicia la reparación y recibirás avisos de cada etapa.',
+          child: Text(
+              'Al aprobar, el taller inicia la reparación y recibirás avisos de cada etapa.',
               style: TextStyle(color: C.tenue)),
         ),
       ],

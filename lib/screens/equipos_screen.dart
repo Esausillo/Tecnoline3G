@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../core/navegacion.dart';
+import '../core/tema.dart';
 import '../core/widgets.dart';
 import '../data/app_state.dart';
-import '../models/etapa.dart';
-import '../models/reparacion.dart';
 import '../models/rol.dart';
+import 'equipo_detalle_screen.dart';
+import 'equipo_form_screen.dart';
 
 class EquiposScreen extends StatefulWidget {
   const EquiposScreen({super.key});
@@ -13,44 +13,50 @@ class EquiposScreen extends StatefulWidget {
 }
 
 class _EquiposScreenState extends State<EquiposScreen> {
-  static const _filtros = ['Todos', 'Diagnóstico', 'Reparando', 'Listos'];
-  int _f = 0;
   String _q = '';
-
-  bool _pasa(Reparacion r) {
-    final e = r.estatusActual;
-    final ok = switch (_f) {
-      0 => e != Etapa.entregado,
-      1 => e == Etapa.enDiagnostico,
-      2 => e == Etapa.enReparacion || e == Etapa.enControlCalidad,
-      _ => e == Etapa.listoParaEntrega,
-    };
-    final q = _q.toLowerCase();
-    return ok &&
-        (q.isEmpty ||
-            '${r.folio} ${r.cliente.nombre} ${r.equipo.imei} ${r.titulo}'
-                .toLowerCase()
-                .contains(q));
-  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final lista = app.visibles.where(_pasa).toList()
-          ..sort((a, b) => b.folio.compareTo(a.folio));
+        final lista = app.equiposVisibles
+            .where((e) =>
+                '${e.marca} ${e.modelo} ${e.tipo} ${e.imei} ${e.cliente.nombre}'
+                    .toLowerCase()
+                    .contains(_q.toLowerCase()))
+            .toList();
         return Pantalla(
-        titulo: app.rol == Rol.cliente ? 'Mis equipos' : 'Equipos',
+          titulo: app.rol == Rol.cliente ? 'Mis equipos' : 'Equipos',
           hijos: [
-            Buscador('Buscar por folio, cliente o IMEI', (v) => setState(() => _q = v)),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (var i = 0; i < _filtros.length; i++)
-                Pildora(_filtros[i], _f == i, () => setState(() => _f = i)),
-            ]),
-            const SizedBox(height: 16),
-            for (final r in lista) FilaReparacion(r, onTap: () => abrirOrden(context, r)),
+            Buscador('Buscar por marca, modelo o IMEI', (v) => setState(() => _q = v)),
+            if (lista.isEmpty)
+              const Vacio('No hay equipos registrados', icono: Icons.devices_other),
+            for (final e in lista)
+              Tarjeta(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => EquipoDetalleScreen(e))),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${e.marca} ${e.modelo}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text(
+                          app.rol == Rol.cliente
+                              ? '${e.tipo} · ${e.descripcionFalla}'
+                              : '${e.cliente.nombre} · ${e.tipo} · ${e.descripcionFalla}',
+                          style: const TextStyle(color: C.tenue),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, color: C.tenue),
+                ]),
+              ),
           ],
+          abajo: Boton('+ Registrar equipo', () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const EquipoFormScreen()))),
         );
       },
     );

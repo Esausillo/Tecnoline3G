@@ -1,14 +1,23 @@
+import '../core/fechas.dart';
 import 'cliente.dart';
 import 'servicio.dart';
 
+enum EstadoCotizacion { solicitada, atendida }
+
+extension EstadoCotizacionX on EstadoCotizacion {
+  String get nombre =>
+      this == EstadoCotizacion.solicitada ? 'Solicitada' : 'Atendida';
+}
+
 class Cotizacion {
   final int idCotizacion;
-  String tipoEquipo, categoriaFalla, descripcion, tiempoEstimado;
-  double costoMin, costoMax;
+  String tipoEquipo, categoriaFalla, descripcion;
+  double costoMin = 0, costoMax = 0;
+  String tiempoEstimado = '';
   DateTime fecha;
+  EstadoCotizacion estado = EstadoCotizacion.solicitada;
   final Servicio servicio; // Cotizacion 0..* — cotiza — 1 Servicio
   final Cliente cliente; // Cliente 1 — solicita — 0..* Cotizacion
-  bool solicitada = false;
 
   Cotizacion({
     required this.idCotizacion,
@@ -17,11 +26,9 @@ class Cotizacion {
     required this.descripcion,
     required this.servicio,
     required this.cliente,
-  })  : costoMin = 0,
-        costoMax = 0,
-        tiempoEstimado = '',
-        fecha = DateTime.now();
+  }) : fecha = ahoraMx();
 
+  /// Estimación orientativa y no vinculante.
   void calcularEstimado() {
     costoMin = servicio.precioBase;
     costoMax = servicio.precioBase * 1.5;
@@ -29,7 +36,7 @@ class Cotizacion {
   }
 
   void solicitar() {
-    solicitada = true;
-    fecha = DateTime.now();
+    estado = EstadoCotizacion.solicitada;
+    fecha = ahoraMx();
   }
 }

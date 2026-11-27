@@ -16,4 +16,16 @@ extension EtapaX on Etapa {
         Etapa.listoParaEntrega => 'Listo para entrega',
         Etapa.entregado => 'Entregado',
       };
+
+  /// Transiciones autorizadas desde esta etapa.
+  List<Etapa> get siguientes => switch (this) {
+        Etapa.recibido => [Etapa.enDiagnostico],
+        Etapa.enDiagnostico => [Etapa.enReparacion],
+        Etapa.enReparacion => [Etapa.enControlCalidad, Etapa.enDiagnostico],
+        Etapa.enControlCalidad => [Etapa.listoParaEntrega, Etapa.enReparacion],
+        Etapa.listoParaEntrega => [Etapa.entregado, Etapa.enReparacion],
+        Etapa.entregado => [],
+      };
+
+  bool puedePasarA(Etapa e) => siguientes.contains(e);
 }

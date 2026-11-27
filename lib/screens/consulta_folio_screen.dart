@@ -11,25 +11,32 @@ class ConsultaFolioScreen extends StatefulWidget {
 }
 
 class _ConsultaFolioScreenState extends State<ConsultaFolioScreen> {
-  final _folio = TextEditingController(text: 'TL-0245');
+  final _folio = TextEditingController();
   Reparacion? _res;
-
-  @override
-  void initState() {
-    super.initState();
-    _res = app.buscarFolio(_folio.text);
-  }
+  bool _buscado = false;
+  String? _error;
 
   void _consultar() {
-    final r = app.buscarFolio(_folio.text);
-    setState(() => _res = r);
-    if (r == null) aviso(context, 'No se encontró ese folio');
+    final f = _folio.text.trim();
+    if (f.isEmpty) {
+      setState(() {
+        _error = 'Escribe tu folio';
+        _res = null;
+        _buscado = false;
+      });
+      return;
+    }
+    setState(() {
+      _error = null;
+      _res = app.buscarFolio(f);
+      _buscado = true;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Pantalla(
-      cabecera: Column(children: const [
+      cabecera: const Column(children: [
         Logo(tam: 150),
         SizedBox(height: 16),
         Text('Consulta tu reparación',
@@ -37,7 +44,7 @@ class _ConsultaFolioScreenState extends State<ConsultaFolioScreen> {
         SizedBox(height: 18),
       ]),
       hijos: [
-        Campo('Folio de tu orden', _folio),
+        Campo('Folio de tu orden', _folio, hint: 'TL-0001', error: _error),
         Boton('Consultar', _consultar),
         const SizedBox(height: 6),
         if (_res != null)
@@ -47,7 +54,9 @@ class _ConsultaFolioScreenState extends State<ConsultaFolioScreen> {
             mostrarCliente: false,
             onTap: () => Navigator.push(context,
                 MaterialPageRoute(builder: (_) => SeguimientoScreen(_res!))),
-          ),
+          )
+        else if (_buscado)
+          const Vacio('No se encontró ese folio', icono: Icons.search_off),
       ],
     );
   }

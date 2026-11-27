@@ -4,6 +4,7 @@ import '../core/widgets.dart';
 import '../data/app_state.dart';
 import 'consulta_folio_screen.dart';
 import 'home_shell.dart';
+import 'registro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,32 +13,23 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _correo = TextEditingController();
+  final _id = TextEditingController();
   final _pass = TextEditingController();
-  String? _eCorreo, _ePass;
-  static final _rx = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
+  String? _eId, _ePass;
 
   void _entrar() {
-    final correo = _correo.text.trim();
+    final id = _id.text.trim();
     setState(() {
-      _eCorreo = correo.isEmpty
-          ? 'Escribe tu correo'
-          : !_rx.hasMatch(correo)
-              ? 'Correo no válido'
-              : null;
-      _ePass = _pass.text.isEmpty
-          ? 'Escribe tu contraseña'
-          : _pass.text.length < 6
-              ? 'Mínimo 6 caracteres'
-              : null;
+      _eId = id.isEmpty ? 'Escribe tu correo o usuario' : null;
+      _ePass = _pass.text.isEmpty ? 'Escribe tu contraseña' : null;
     });
-    if (_eCorreo != null || _ePass != null) return;
+    if (_eId != null || _ePass != null) return;
 
-    final err = app.login(correo, _pass.text);
+    final err = app.login(id, _pass.text);
     if (err != null) {
       setState(() {
-        if (err.startsWith('Correo')) {
-          _eCorreo = err;
+        if (err.contains('registrado') || err.contains('desactivada')) {
+          _eId = err;
         } else {
           _ePass = err;
         }
@@ -48,53 +40,60 @@ class _LoginScreenState extends State<LoginScreen> {
         context, MaterialPageRoute(builder: (_) => const HomeShell()));
   }
 
-  // Atajo de demo: toca para rellenar. Bórralo cuando termines de probar.
-  Widget _demo(String rol, String c, String p) => Tarjeta(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        onTap: () => setState(() {
-          _correo.text = c;
-          _pass.text = p;
-          _eCorreo = _ePass = null;
-        }),
-        child: Row(children: [
-          Expanded(child: Text(c, style: const TextStyle(fontSize: 13, color: C.tenue))),
-          Text(rol, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-        ]),
-      );
+  Future<void> _recuperar() async {
+    final v = await dialogoCampos(context, 'Recuperar acceso', ['Correo o usuario']);
+    if (!mounted || v == null || v[0].isEmpty) return;
+    app.solicitarRecuperacion(v[0]);
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: C.tarjeta,
+        title: const Text('Solicitud enviada'),
+        content: const Text(
+            'Si la cuenta existe, el taller recibió tu solicitud. Pide al administrador que te genere una contraseña temporal y cámbiala desde tu perfil.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Entendido'))
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           children: [
-            const Center(child: Logo(tam: 230)),
-            const SizedBox(height: 28),
-            Campo('Correo', _correo,
-                hint: 'correo@ejemplo.com',
+            const Center(child: Logo(tam: 200)),
+            const SizedBox(height: 24),
+            Campo('Correo o usuario', _id,
+                hint: 'correo@ejemplo.com o usuario',
                 tipo: TextInputType.emailAddress,
-                error: _eCorreo),
+                error: _eId),
             Campo('Contraseña', _pass, obscure: true, error: _ePass),
-            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                  onPressed: _recuperar, child: const Text('Recuperar acceso')),
+            ),
             Boton('Entrar al taller', _entrar),
-            const SizedBox(height: 14),
-            const Center(child: Text('¿Eres cliente?', style: TextStyle(color: C.tenue))),
-            const SizedBox(height: 12),
+            Boton(
+              'Crear cuenta de cliente',
+              () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const RegistroScreen())),
+              secundario: true,
+            ),
+            const SizedBox(height: 4),
+            const Center(
+                child: Text('¿Solo quieres consultar?', style: TextStyle(color: C.tenue))),
+            const SizedBox(height: 10),
             Boton(
               'Consultar mi reparación con folio',
               () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const ConsultaFolioScreen())),
               secundario: true,
             ),
-            const SizedBox(height: 18),
-            const Center(
-                child: Text('Cuentas de prueba (toca para rellenar)',
-                    style: TextStyle(color: C.tenue, fontSize: 12))),
-            const SizedBox(height: 8),
-            _demo('Admin', 'admin@tecnoline.com', 'admin123'),
-            _demo('Técnico', 'carlos@tecnoline.com', 'tecnico123'),
-            _demo('Cliente', 'ana@correo.com', 'cliente123'),
           ],
         ),
       ),
